@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crit Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            padding: 10px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .section {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        h3 {
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #333;
+            border-bottom: 2px solid #666;
+            padding-bottom: 3px;
+        }
+        
+        .control-group {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        label {
+            font-size: 12px;
+        }
+        
+        select, input[type="number"] {
+            padding: 3px;
+            font-size: 12px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            width: 120px;
+        }
+        
+        .button-control {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn {
+            width: 25px;
+            height: 25px;
+            border: 1px solid #666;
+            background: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 3px;
+        }
+        
+        .btn:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn:active {
+            background: #d0d0d0;
+        }
+        
+        .value-display {
+            min-width: 80px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .ring-option {
+            padding: 5px 10px;
+            border: 2px solid #666;
+            cursor: pointer;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+            min-width: 45px;
+            text-align: center;
+        }
+        
+        .ring-option.active {
+            border-width: 3px;
+        }
+        
+        .ring-blue { background: #4da6ff; color: white; }
+        .ring-purple { background: #b366ff; color: white; }
+        .ring-yellow { background: #ffd700; color: black; }
+        .ring-none { background: #999; color: white; }
+        
+        .ring-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .gauge-container {
+            margin-top: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+        
+        .gauge-label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        
+        .gauge-bar {
+            height: 30px;
+            background: linear-gradient(to right, #ff4444, #ffaa44, #44ff44);
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #333;
+        }
+        
+        .gauge-fill {
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            position: absolute;
+            right: 0;
+            top: 0;
+        }
+        
+        .gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            font-size: 14px;
+        }
+        
+        .total-display {
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        
+        input[type="checkbox"] {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="container">
+        <!-- Column 1 -->
+        <div>
+            <div class="section">
+                <h3>Class</h3>
+                <div class="control-group">
+                    <label for="classSelect">Class:</label>
+                    <select id="classSelect" onchange="updateClassUI(); updateTotal();"></select>
+                </div>
+                
+                <div id="scalingContainer" style="display:none; margin-top:10px;">
+                    <div class="control-group">
+                        <label id="scalingLabel"></label>
+                        <input type="number" id="scalingInput" value="0" oninput="updateTotal()">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section" style="margin-top:15px;">
+                <h3>Positional</h3>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="backAttack" onchange="updateTotal()">
+                    Back attack (+10)
+                </label>
+            </div>
+            
+            <div class="section" style="margin-top:15px;">
+                <h3>Crit Synergy</h3>
+                <div class="control-group">
+                    <label>Count yourself in:</label>
+                    <div class="button-control">
+                        <button class="btn" onclick="adjustValue('Crit_syn', -1)">-</button>
+                        <span class="value-display" id="Crit_syn_display">0</span>
+                        <button class="btn" onclick="adjustValue('Crit_syn', 1)">+</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section" style="margin-top:15px;">
+                <h3>Bracelets & Rings</h3>
+                <div class="control-group">
+                    <label>Bracelet:</label>
+                    <input type="number" id="Bracelet" value="0" step="0.01" oninput="updateTotal()" style="width:80px;">
+                </div>
+                
+                <div class="control-group" style="margin-top:8px;">
+                    <label>Ring 1:</label>
+                    <div class="ring-buttons" id="Ring1_buttons"></div>
+                </div>
+                
+                <div class="control-group" style="margin-top:8px;">
+                    <label>Ring 2:</label>
+                    <div class="ring-buttons" id="Ring2_buttons"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Column 2 -->
+        <div>
+            <div class="section">
+                <h3>Ark Passive</h3>
+                <div class="control-group">
+                    <label>Keen sense:</label>
+                    <div class="button-control">
+                        <button class="btn" onclick="adjustValue('Keen_sense', -1)">-</button>
+                        <span class="value-display" id="Keen_sense_display">0</span>
+                        <button class="btn" onclick="adjustValue('Keen_sense', 1)">+</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Zealous:</label>
+                    <div class="button-control">
+                        <button class="btn" onclick="adjustValue('Zealous', -1)">-</button>
+                        <span class="value-display" id="Zealous_display">0</span>
+                        <button class="btn" onclick="adjustValue('Zealous', 1)">+</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Strike:</label>
+                    <div class="button-control">
+                        <button class="btn" onclick="adjustValue('Strike', -1)">-</button>
+                        <span class="value-display" id="Strike_display">0</span>
+                        <button class="btn" onclick="adjustValue('Strike', 1)">+</button>
+                    </div>
+                </div>
+                
+                <label class="checkbox-label" style="margin-top:8px;">
+                    <input type="checkbox" id="Master" onchange="updateTotal()">
+                    Master (+7)
+                </label>
+            </div>
+            
+            <div class="section" style="margin-top:15px;">
+                <h3>Engravings</h3>
+                <div class="control-group">
+                    <label>Precise Dagger:</label>
+                    <div class="button-control">
+                        <button class="btn" onclick="adjustEngraving('PreciseDagger', -1)">-</button>
+                        <span class="value-display" id="PreciseDagger_display">None</span>
+                        <button class="btn" onclick="adjustEngraving('PreciseDagger', 1)">+</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Adrenaline:</label>
+                    <div class="button-control">
+                        <button class="btn" onclick="adjustEngraving('Adrenaline', -1)">-</button>
+                        <span class="value-display" id="Adrenaline_display">None</span>
+                        <button class="btn" onclick="adjustEngraving('Adrenaline', 1)">+</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section" style="margin-top:15px;">
+                <h3>Crit Stat</h3>
+                <div class="control-group">
+                    <label>Crit (stat):</label>
+                    <input type="number" id="Critique" min="0" max="1900" value="0" oninput="updateTotal()" style="width:80px;">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Column 3 -->
+        <div>
+            <div class="section">
+                <div class="total-display">
+                    Total: <span id="total">0.00</span>%
+                </div>
+                
+                <div class="gauge-container">
+                    <div class="gauge-label" id="gauge100_label">100%: 0 crit stat needed</div>
+                    <div class="gauge-bar">
+                        <div class="gauge-fill" id="gauge100_fill"></div>
+                        <div class="gauge-text" id="gauge100_text">0.00%</div>
+                    </div>
+                </div>
+                
+                <div class="gauge-container">
+                    <div class="gauge-label" id="gauge120_label">120% (blunt thorn cap): 0 crit stat needed</div>
+                    <div class="gauge-bar">
+                        <div class="gauge-fill" id="gauge120_fill"></div>
+                        <div class="gauge-text" id="gauge120_text">0.00%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        
+        const CLASSES = {
+            "No scaling": { baseBonus: 0, scaling: null },
+            "Berzerker Mayhem": { baseBonus: 30, scaling: null },
+            "Berzerker BT": { 
+                baseBonus: 0, 
+                scaling: { 
+                    label: "Spec", 
+                    formula: function(value) { return 0.3 * ((1 + 0.26 / 699) * value); } 
+                } 
+            },
+            "Destroyer GT": { baseBonus: 30, scaling: null },
+            "Destroyer RH": { baseBonus: 18, scaling: null },
+            "Slayer Predator": { baseBonus: 30, scaling: null },
+            "Gunlancer red": { baseBonus: 15, scaling: null },
+            "Sorceress Igniter": { baseBonus: 30, scaling: null },
+            "Gunslinger TTH": { baseBonus: 45, scaling: null },
+            "Gunslinger Peacemaker": { baseBonus: 15, scaling: null },
+            "Aero Windfury": { 
+                baseBonus: 0, 
+                scaling: { 
+                    label: "Mvt Speed", 
+                    formula: function(value) { return 0.3 * value; } 
+                } 
+            }
+        };
+        
+        const ENGRAVINGS = {
+            'PreciseDagger': [
+                { label: 'None', value: 0 },
+                { label: 'Legendary', value: 18 },
+                { label: 'Relic 1', value: 18.75 },
+                { label: 'Relic 2', value: 19.5 },
+                { label: 'Relic 3', value: 20.25 },
+                { label: 'Relic 4', value: 21 }
+            ],
+            'Adrenaline': [
+                { label: 'None', value: 0 },
+                { label: 'Legendary', value: 14 },
+                { label: 'Relic 1', value: 15.5 },
+                { label: 'Relic 2', value: 17 },
+                { label: 'Relic 3', value: 18.5 },
+                { label: 'Relic 4', value: 20 }
+            ]
+        };
+        
+        let state = {
+            Crit_syn: 0,
+            Keen_sense: 0,
+            Zealous: 0,
+            Strike: 0,
+            Ring1: 0,
+            Ring2: 0,
+            PreciseDagger: 0,
+            Adrenaline: 0
+        };
+        
+        function initClasses() {
+            const select = document.getElementById("classSelect");
+            for (let className in CLASSES) {
+                let option = document.createElement("option");
+                option.value = className;
+                option.textContent = className;
+                select.appendChild(option);
+            }
+        }
+        
+        function initRingButtons() {
+            const rings = ['Ring1', 'Ring2'];
+            const options = [
+                { value: 0, label: '0', color: 'none' },
+                { value: 0.4, label: '0.4', color: 'blue' },
+                { value: 0.95, label: '0.95', color: 'purple' },
+                { value: 1.55, label: '1.55', color: 'yellow' }
+            ];
+            
+            rings.forEach(ringId => {
+                const container = document.getElementById(ringId + '_buttons');
+                options.forEach(opt => {
+                    const btn = document.createElement('div');
+                    btn.className = 'ring-option ring-' + opt.color;
+                    if (opt.value === 0) btn.classList.add('active');
+                    btn.textContent = opt.label;
+                    btn.onclick = () => setRing(ringId, opt.value, btn);
+                    container.appendChild(btn);
+                });
+            });
+        }
+        
+        function setRing(ringId, value, clickedBtn) {
+            state[ringId] = value;
+            const container = document.getElementById(ringId + '_buttons');
+            container.querySelectorAll('.ring-option').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            clickedBtn.classList.add('active');
+            updateTotal();
+        }
+        
+        function updateClassUI() {
+            const selected = document.getElementById("classSelect").value;
+            const scalingData = CLASSES[selected].scaling;
+            const container = document.getElementById("scalingContainer");
+            const label = document.getElementById("scalingLabel");
+            
+            if (scalingData) {
+                container.style.display = "block";
+                label.textContent = scalingData.label + ":";
+            } else {
+                container.style.display = "none";
+                document.getElementById("scalingInput").value = 0;
+            }
+        }
+        
+        function adjustValue(id, delta) {
+            const limits = {
+                'Crit_syn': { min: 0, max: 3 },
+                'Keen_sense': { min: 0, max: 2 },
+                'Zealous': { min: 0, max: 2 },
+                'Strike': { min: 0, max: 2 }
+            };
+            
+            state[id] = Math.max(limits[id].min, Math.min(limits[id].max, state[id] + delta));
+            
+            if (id === 'Strike' || id === 'Zealous') {
+                if (state.Strike + state.Zealous > 2) {
+                    if (id === 'Strike') {
+                        state.Zealous = 2 - state.Strike;
+                    } else {
+                        state.Strike = 2 - state.Zealous;
+                    }
+                }
+                document.getElementById('Strike_display').textContent = state.Strike;
+                document.getElementById('Zealous_display').textContent = state.Zealous;
+            }
+            
+            document.getElementById(id + '_display').textContent = state[id];
+            updateTotal();
+        }
+        
+        function adjustEngraving(id, delta) {
+            const options = ENGRAVINGS[id];
+            let currentIndex = state[id];
+            currentIndex = Math.max(0, Math.min(options.length - 1, currentIndex + delta));
+            state[id] = currentIndex;
+            document.getElementById(id + '_display').textContent = options[currentIndex].label;
+            updateTotal();
+        }
+        
+        function updateTotal() {
+            let totalWithoutStat = 0;
+            
+            const selectedClass = document.getElementById("classSelect").value;
+            totalWithoutStat += CLASSES[selectedClass].baseBonus;
+            
+            const scalingData = CLASSES[selectedClass].scaling;
+            if (scalingData) {
+                let scalingValue = parseFloat(document.getElementById("scalingInput").value) || 0;
+                totalWithoutStat += scalingData.formula(scalingValue);
+            }
+            
+            totalWithoutStat += parseFloat(document.getElementById("Bracelet").value) || 0;
+            totalWithoutStat += state.Ring1;
+            totalWithoutStat += state.Ring2;
+            
+            totalWithoutStat += state.Keen_sense * 4;
+            totalWithoutStat += state.Zealous * 12;
+            totalWithoutStat += state.Strike * 10;
+            totalWithoutStat += state.Crit_syn * 10;
+            
+            if (document.getElementById("Master").checked) {
+                totalWithoutStat += 7;
+            }
+            
+            if (document.getElementById("backAttack").checked) {
+                totalWithoutStat += 10;
+            }
+            
+            totalWithoutStat += ENGRAVINGS.PreciseDagger[state.PreciseDagger].value;
+            totalWithoutStat += ENGRAVINGS.Adrenaline[state.Adrenaline].value;
+            
+            let critique = parseFloat(document.getElementById("Critique").value) || 0;
+            if (critique < 0) critique = 0;
+            if (critique > 1900) critique = 1900;
+            
+            let total = totalWithoutStat + (critique * 0.0342);
+            total = Math.round(total * 100) / 100;
+            
+            document.getElementById("total").textContent = total.toFixed(2);
+            
+            updateGauges(total, totalWithoutStat);
+        }
+        
+        function updateGauges(currentTotal, totalWithoutStat) {
+            // 100% gauge
+            const critFor100 = Math.ceil((100 - totalWithoutStat) / 0.0342);
+            const gauge100Fill = document.getElementById('gauge100_fill');
+            const gauge100Text = document.getElementById('gauge100_text');
+            const gauge100Label = document.getElementById('gauge100_label');
+            
+            if (critFor100 >= 0 && critFor100 <= 1860) {
+                gauge100Label.textContent = `100%: ${critFor100} crit stat needed`;
+            } else if (critFor100 < 0) {
+                gauge100Label.textContent = `100%: Already reached!`;
+            } else {
+                gauge100Label.textContent = `100%: Cannot reach (need ${critFor100} crit)`;
+            }
+            
+            const percent100 = Math.min(100, Math.max(0, currentTotal));
+            gauge100Fill.style.width = Math.max(0, 100 - percent100) + '%';
+            gauge100Text.textContent = currentTotal.toFixed(2) + '%';
+            
+            // 120% gauge
+            const critFor120 = Math.ceil((120 - totalWithoutStat) / 0.0342);
+            const gauge120Fill = document.getElementById('gauge120_fill');
+            const gauge120Text = document.getElementById('gauge120_text');
+            const gauge120Label = document.getElementById('gauge120_label');
+            
+            if (critFor120 >= 0 && critFor120 <= 1860) {
+                gauge120Label.textContent = `120% (blunt thorn cap): ${critFor120} crit stat needed`;
+            } else if (critFor120 < 0) {
+                gauge120Label.textContent = `120% (blunt thorn cap): Already reached!`;
+            } else {
+                gauge120Label.textContent = `120% (blunt thorn cap): Cannot reach (need ${critFor120} crit)`;
+            }
+            
+            const percent120 = Math.min(100, Math.max(0, (currentTotal / 120) * 100));
+            gauge120Fill.style.width = Math.max(0, 100 - percent120) + '%';
+            gauge120Text.textContent = currentTotal.toFixed(2) + '%';
+        }
+        
+        initClasses();
+        initRingButtons();
+        updateClassUI();
+        updateTotal();
+        
+    </script>
+    
+</body>
+</html>
